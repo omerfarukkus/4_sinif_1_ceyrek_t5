@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4. Sınıf 1. Çeyrek Testi</title>
+    <!-- Tailwind CSS CDN --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Quicksand --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Ana gövdeye font ve arka plan rengini uygulama */
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #2e3b3b; /* Görseldeki koyu yeşilimsi gri arka plan */
+        }
+        /* Test konteynerine özel stil */
+        #quiz-container {
+            background-color: #4a4a4a; /* Görseldeki daha açık gri iç kutu */
+            min-height: 90vh; /* Mobil uyum için yüksekliği ayarla */
+            border: none; /* Çerçeveyi kaldır */
+            border-radius: 1rem; /* Görseldeki gibi yuvarlak köşeler */
+            color: #ffffff; /* Beyaz yazı rengi */
+        }
+        
+        /* Soru metni rengi */
+        #question-text {
+            color: #ffffff; /* Beyaz */
+            font-size: 1.625rem; /* 26px */
+            line-height: 1.3;
+        }
+
+        /* Seçenek butonları için temel stil */
+        .option-btn {
+            background-color: #4a4a4a; /* Görseldeki butonların arka plan rengi */
+            color: #ffffff; /* Beyaz yazı */
+            padding: 1.25rem 1.5rem; /* Görseldeki gibi daha geniş padding */
+            border-radius: 0.5rem; /* Görseldeki gibi yuvarlak köşeler */
+            text-align: left;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1); /* Hafif beyaz kenarlık */
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        .option-btn:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Seçenek harfleri için renkli daireler */
+        .option-letter {
+            width: 2.5rem; /* 40px */
+            height: 2.5rem; /* 40px */
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 1rem; /* 16px */
+            flex-shrink: 0;
+            color: #fff;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+        .option-letter[data-letter="A"] { background-color: #ff9800; } /* Turuncu */
+        .option-letter[data-letter="B"] { background-color: #2196f3; } /* Mavi */
+        .option-letter[data-letter="C"] { background-color: #e91e63; } /* Pembe */
+        .option-letter[data-letter="D"] { background-color: #9c27b0; } /* Mor */ /* 4. seçenek için mor */
+
+        /* Doğru cevap stili */
+        .correct {
+            background-color: #22c55e !important; /* Yeşil */
+            color: white !important;
+            transform: scale(1.02);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border: 1px solid #16a34a !important;
+        }
+        .correct .option-letter {
+            background-color: #15803d !important; /* Koyu yeşil daire */
+        }
+        /* Yanlış cevap stili */
+        .incorrect {
+            background-color: #ef4444 !important; /* Kırmızı */
+            color: white !important;
+            transform: scale(1.02);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border: 1px solid #dc2626 !important;
+        }
+        .incorrect .option-letter {
+            background-color: #b91c1c !important; /* Koyu kırmızı daire */
+        }
+        
+        /* Yazılı uyarı stilleri */
+        .feedback-correct {
+            color: #22c55e; /* Yeşil */
+        }
+        .feedback-incorrect {
+            color: #ef4444; /* Kırmızı */
+        }
+
+        /* Can simgesi için (kalem yerine kalp) */
+        .life-icon {
+            font-size: 2rem; /* 40px -> 32px küçültüldü */
+            line-height: 1;
+            transition: all 0.3s ease;
+            filter: grayscale(0%) opacity(100%);
+            color: #FACC15; /* Kırmızı -> Sarı kalem rengi */
+        }
+        .life-active {
+            filter: grayscale(0%) opacity(100%);
+            transform: scale(1);
+        }
+        .life-lost {
+            filter: grayscale(100%) opacity(30%);
+            transform: scale(0.9);
+            color: #9ca3af; /* Gri kalp rengi */
+        }
+
+        /* İlerleme göstergesi */
+        #progress-container {
+            background-color: #6b7280; /* Gri arka plan */
+            color: #ffffff; /* Beyaz yazı */
+            font-weight: 500; /* Daha az kalın */
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Ana Test Konteyneri --><div id="quiz-container" class="w-full max-w-md mx-auto shadow-2xl p-6 flex flex-col">
+        
+        <!-- Üst Bilgi: Canlar ve İlerleme --><header class="flex justify-between items-center mb-6">
+            <!-- Can Göstergesi --><div id="lives-container" class="flex gap-2">
+                <span class="life-icon life-active">✏️</span>
+                <span class="life-icon life-active">✏️</span>
+                <span class="life-icon life-active">✏️</span>
+                <span class="life-icon life-active">✏️</span>
+                <span class="life-icon life-active">✏️</span>
+            </div>
+            <!-- İlerleme Göstergesi --><div id="progress-container" class="text-sm rounded-full px-4 py-2">
+                Soru 1/25
+            </div>
+        </header>
+
+        <!-- Soru Alanı --><div id="question-area" class="flex-grow flex flex-col">
+            <h2 id="question-text" class="font-bold text-center mb-4 min-h-[100px] px-2">
+                Soru yükleniyor...
+            </h2>
+            
+            <!-- Doğru/Yanlış Uyarısı --><div id="feedback-text" class="text-center text-xl md:text-2xl font-bold h-8 mb-4">
+                <!-- Uyarı metni buraya gelecek --></div>
+
+            <!-- Seçenekler Gridi --><div id="options-grid" class="grid grid-cols-1 gap-4">
+                <!-- Her bir seçenek butonu buraya dinamik olarak eklenecek --></div>
+        </div>
+    </div>
+
+    <!-- Oyun Sonu Modalı --><div id="end-game-modal" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center hidden z-50 p-4">
+        <div class="bg-gray-700 rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl text-white">
+            <h2 id="end-game-title" class="text-3xl font-bold mb-4">Oyun Bitti!</h2>
+            <p id="end-game-message" class="text-lg mb-8">Tüm canlarını kaybettin.</p>
+            <button id="restart-button" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg py-3 px-8 rounded-lg transition-transform transform hover:scale-105 shadow-md">
+                Yeniden Başla
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Soru Bankası
+        const questions = [
+            // Türkçe (5 Soru) - 1. Çeyrek
+            {
+                subject: "Türkçe",
+                question: "'Sonbahar' kelimesinin eş anlamlısı nedir?",
+                options: ["Güz", "İlkbahar", "Yaz", "Kış"],
+                answer: "Güz"
+            },
+            {
+                subject: "Türkçe",
+                question: "'Esir' kelimesinin zıt anlamlısı nedir?",
+                options: ["Tutsak", "Köle", "Hür", "Yasak"],
+                answer: "Hür"
+            },
+            {
+                subject: "Türkçe",
+                question: "Hangisi alfabetik olarak diğerlerinden önce gelir?",
+                options: ["Balık", "Bahar", "Balon", "Bavul"],
+                answer: "Bahar"
+            },
+            {
+                subject: "Türkçe",
+                question: "Hangi cümlede hayali bir ifade vardır?",
+                options: ["Güneş gökyüzünde parlıyordu.", "Bulutlar ağlıyordu.", "Ağaçta kuşlar vardı.", "Çocuklar top oynadı."],
+                answer: "Bulutlar ağlıyordu."
+            },
+            {
+                subject: "Türkçe",
+                question: "Hangi cümlede yazım yanlışı vardır?",
+                options: ["Ali de bizimle geldi.", "Herkez parkta toplandı.", "Türkiye'nin başkenti Ankara'dır.", "Kedim Minnoş'u gördün mü?"],
+                answer: "Herkez parkta toplandı."
+            },
+            
+            // Matematik (5 Soru) - 1. Çeyrek
+            {
+                subject: "Matematik",
+                question: "'Beş bin altı' sayısının rakamlarla yazılışı nedir?",
+                options: ["5006", "5060", "50006", "5600"],
+                answer: "5006"
+            },
+            {
+                subject: "Matematik",
+                question: "'5648' sayısındaki 6 rakamının basamak değeri kaçtır?",
+                options: ["6", "60", "600", "6000"],
+                answer: "600"
+            },
+            {
+                subject: "Matematik",
+                question: "5100 ... 5099 yandaki boşluğa hangi işaret gelmelidir?",
+                options: ["<", ">", "=", "+"],
+                answer: ">"
+            },
+            {
+                subject: "Matematik",
+                question: "1234 + 5678 işleminin sonucu kaçtır?",
+                options: ["6912", "6812", "7012", "6902"],
+                answer: "6912"
+            },
+            {
+                subject: "Matematik",
+                question: "8000 - 1250 işleminin sonucu kaçtır?",
+                options: ["7250", "6850", "7850", "6750"],
+                answer: "6750"
+            },
+
+            // Fen Bilimleri (5 Soru) - 1. Çeyrek
+            {
+                subject: "Fen Bilimleri",
+                question: "Yer kabuğunun ana maddesi nedir?",
+                options: ["Su", "Kayaç", "Bitki", "Maden"],
+                answer: "Kayaç"
+            },
+            {
+                subject: "Fen Bilimleri",
+                question: "Ekmek, makarna ve patates hangi besin grubuna girer?",
+                options: ["Yağlar", "Proteinler", "Karbonhidratlar", "Vitaminler"],
+                answer: "Karbonhidratlar"
+            },
+            {
+                subject: "Fen Bilimleri",
+                question: "Et, süt ve yumurta hangi besin grubuna girer?",
+                options: ["Proteinler", "Karbonhidratlar", "Mineraller", "Yağlar"],
+                answer: "Proteinler"
+            },
+            {
+                subject: "Fen Bilimleri",
+                question: "Meyve ve sebzelerde bolca bulunan düzenleyici besin nedir?",
+                options: ["Yağ", "Protein", "Karbonhidrat", "Vitamin"],
+                answer: "Vitamin"
+            },
+            {
+                subject: "Fen Bilimleri",
+                question: "Dünya'nın Güneş etrafındaki bir tam dolanımı ne kadar sürer?",
+                options: ["1 gün", "1 hafta", "1 ay", "1 yıl"],
+                answer: "1 yıl"
+            },
+
+            // Sosyal Bilgiler (5 Soru) - 1. Çeyrek
+            {
+                subject: "Sosyal Bilgiler",
+                question: "Her bireyin parmak izi, kimlik numarası gibi özellikleri eşsizdir. Bu duruma ne denir?",
+                options: ["Benzerlik", "Farklılık", "Aynılık", "Grup"],
+                answer: "Farklılık"
+            },
+            {
+                subject: "Sosyal Bilgiler",
+                question: "Aşağıdakilerden hangisi T.C. Kimlik Kartımızda yer almaz?",
+                options: ["Adımız, Soyadımız", "T.C. Kimlik No", "Doğum Tarihi", "Okul Numarası"],
+                answer: "Okul Numarası"
+            },
+            {
+                subject: "Sosyal Bilgiler",
+                question: "Geçmişten günümüze önemli olayları tarih sırasına göre yazmaya ne denir?",
+                options: ["Kronoloji", "Biyografi", "Otobiyografi", "Soyağacı"],
+                answer: "Kronoloji"
+            },
+            {
+                subject: "Sosyal Bilgiler",
+                question: "Annemizin kız kardeşi bizim neyimiz olur?",
+                options: ["Hala", "Yenge", "Teyze", "Kuzen"],
+                answer: "Teyze"
+            },
+            {
+                subject: "Sosyal Bilgiler",
+                question: "Millî Mücadele'de Doğu Cephesi komutanı kimdir?",
+                options: ["Mustafa Kemal Atatürk", "Kazım Karabekir", "İsmet İnönü", "Sütçü İmam"],
+                answer: "Kazım Karabekir"
+            },
+
+            // İngilizce (5 Soru) - 1. Çeyrek
+            {
+                subject: "İngilizce",
+                question: "'Good morning' dediğimizde günün hangi vaktindeyizdir?",
+                options: ["Sabah", "Öğle", "Akşam", "Gece"],
+                answer: "Sabah"
+            },
+            {
+                subject: "İngilizce",
+                question: "'What is your name?' sorusuna nasıl cevap verirsin?",
+                options: ["I am 10.", "My name is Ali.", "I'm fine.", "It's a book."],
+                answer: "My name is Ali."
+            },
+            {
+                subject: "İngilizce",
+                question: "'Pencereyi kapat' cümlesinin İngilizcesi nedir?",
+                options: ["Open the window.", "Close the door.", "Close the window.", "Open the book."],
+                answer: "Close the window."
+            },
+            {
+                subject: "İngilizce",
+                question: "'Seven' ve 'Three' sayılarının toplamı kaçtır?",
+                options: ["Nine", "Ten", "Eight", "Eleven"],
+                answer: "Ten"
+            },
+            {
+                subject: "İngilizce",
+                question: "'Cetvel' kelimesinin İngilizcesi nedir?",
+                options: ["Pencil", "Book", "Ruler", "Eraser"],
+                answer: "Ruler"
+            }
+        ];
+
+        // DOM Elementleri
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const progressContainer = document.getElementById('progress-container');
+        const livesContainer = document.getElementById('lives-container');
+        const lifeIcons = livesContainer.querySelectorAll('.life-icon');
+        const endGameModal = document.getElementById('end-game-modal');
+        const endGameTitle = document.getElementById('end-game-title');
+        const endGameMessage = document.getElementById('end-game-message');
+        const restartButton = document.getElementById('restart-button');
+        const feedbackText = document.getElementById('feedback-text'); 
+
+        // Oyun Değişkenleri
+        let currentQuestionIndex = 0;
+        let lives = 5;
+        let score = 0;
+        let waitingForNext = false;
+
+        // Oyunu Başlatan Fonksiyon
+        function startGame() {
+            currentQuestionIndex = 0;
+            lives = 5;
+            score = 0;
+            waitingForNext = false;
+            endGameModal.classList.add('hidden');
+            updateLivesDisplay();
+            loadQuestion();
+        }
+
+        // Soru Yükleme Fonksiyonu
+        function loadQuestion() {
+            if (waitingForNext) return;
+
+            const currentQuestion = questions[currentQuestionIndex];
+            questionText.innerText = currentQuestion.question;
+            feedbackText.innerText = ""; // Uyarı yazısını temizle
+            feedbackText.className = "text-center text-xl md:text-2xl font-bold h-8 mb-6"; // Uyarı sınıfını temizle
+
+
+            optionsGrid.innerHTML = ''; // Eski butonları temizle
+
+            const optionLetters = ['A', 'B', 'C', 'D'];
+            const letterColors = { A: '#ff9800', B: '#2196f3', C: '#e91e63', D: '#9c27b0' }; // Görseldeki renkler
+
+            currentQuestion.options.forEach((optionText, index) => {
+                const button = document.createElement('button');
+                button.className = `option-btn`; // Temel buton sınıfı
+                button.dataset.option = optionLetters[index]; // A, B, C, D harfleri
+                button.disabled = false;
+                
+                button.innerHTML = `
+                    <div class="option-letter" data-letter="${optionLetters[index]}" style="background-color: ${letterColors[optionLetters[index]]};">
+                        ${optionLetters[index]}
+                    </div>
+                    <span>${optionText}</span>
+                `;
+
+                button.onclick = () => selectAnswer(button, optionText);
+                optionsGrid.appendChild(button);
+            });
+
+            progressContainer.innerText = `Soru ${currentQuestionIndex + 1}/${questions.length}`;
+        }
+        
+        // Cevap Seçme Fonksiyonu
+        function selectAnswer(button, selectedOption) {
+            if (waitingForNext) return;
+            waitingForNext = true;
+            
+            document.querySelectorAll('.option-btn').forEach(btn => btn.disabled = true);
+
+            const currentQuestion = questions[currentQuestionIndex];
+            const correctAnswer = currentQuestion.answer;
+
+            const correctButton = Array.from(document.querySelectorAll('.option-btn')).find(btn => {
+                const spanElement = btn.querySelector('span');
+                return spanElement && spanElement.innerText === correctAnswer;
+            });
+            
+            if (correctButton) {
+                correctButton.classList.add('correct');
+            }
+
+            if (selectedOption === correctAnswer) {
+                // Doğru cevap
+                score++;
+                feedbackText.innerText = "Doğru!";
+                feedbackText.classList.add("feedback-correct");
+            } else {
+                // Yanlış cevap
+                button.classList.add('incorrect');
+                lives--;
+                updateLivesDisplay();
+                feedbackText.innerText = "Yanlış!";
+                feedbackText.classList.add("feedback-incorrect");
+            }
+
+            // Oyun bitti mi kontrolü
+            setTimeout(() => {
+                if (lives === 0) {
+                    showEndScreen(false);
+                } else if (currentQuestionIndex === questions.length - 1) {
+                    showEndScreen(true);
+                } else {
+                    currentQuestionIndex++;
+                    waitingForNext = false;
+                    loadQuestion();
+                }
+            }, 1500); // 1.5 saniye bekle
+        }
+
+        // Can Göstergesini Güncelleme
+        function updateLivesDisplay() {
+            lifeIcons.forEach((icon, index) => {
+                if (index < lives) {
+                    icon.classList.remove('life-lost');
+                    icon.classList.add('life-active');
+                } else {
+                    icon.classList.remove('life-active');
+                    icon.classList.add('life-lost');
+                }
+            });
+        }
+
+        // Oyun Sonu Ekranını Gösterme
+        function showEndScreen(isWinner) {
+            endGameModal.classList.remove('hidden');
+            const modalTitle = document.getElementById('end-game-title');
+            const modalMessage = document.getElementById('end-game-message');
+
+            if (isWinner) {
+                modalTitle.innerText = "Tebrikler!";
+                modalMessage.innerText = `Testi tamamladın! Toplam puanın: ${score}/${questions.length}`;
+            } else {
+                modalTitle.innerText = "Oyun Bitti!";
+                modalMessage.innerText = `Tüm canlarını kaybettin. Puanın: ${score}/${questions.length}`;
+            }
+        }
+
+        // Yeniden Başlatma
+        if (restartButton) {
+            restartButton.addEventListener('click', startGame);
+        }
+
+        // Oyunu Başlat
+        document.addEventListener('DOMContentLoaded', startGame);
+    </script>
+</body>
+</html>
